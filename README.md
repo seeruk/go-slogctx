@@ -89,6 +89,23 @@ an extracted key could also be used by a logging call (e.g. `id`), the record en
 attributes of the same name. Namespacing extracted attributes with `slogctx.Group`, as above, keeps
 them apart.
 
+## Using with Other Handlers
+
+If you use a handler that converts attributes, such as the one from
+[`errslog`](https://github.com/seeruk/go-errslog), put it on the outside, so that it sees the
+attributes first:
+
+```go
+handler := errslog.NewHandler(
+	slogctx.NewHandler(slog.NewTextHandler(os.Stdout, nil), requestIDAttrs),
+)
+```
+
+Attributes added with `With` after a group are resolved straight away by `slogctx`, so on the
+inside, the other handler would get the result of a `slog.LogValuer` instead of the original value.
+Extracted attributes are only added once a record gets to `slogctx`, so a handler on the outside
+doesn't see those, and extractors have to convert them themselves (e.g. with `errslog.Value`).
+
 ## Groups and Performance
 
 To keep extracted attributes out of groups opened with `WithGroup`, the handler holds on to those
